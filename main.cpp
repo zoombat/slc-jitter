@@ -5,6 +5,7 @@
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
 #include "replay.hpp"
+#include <Geode/loader/GameEvent.hpp>
 using namespace geode::prelude;
 
 static std::vector<Input> s_inputs;
