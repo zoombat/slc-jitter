@@ -76,7 +76,7 @@ class $modify(GJBaseGameLayer) {
     }
 };
 
-$execute {
+$on_game(Loaded) {
     listenForKeybindSettingPresses("open-menu", [](Keybind const&, bool down, bool repeat, double) {
         if (!down || repeat) return;
         if (auto play = PlayLayer::get(); play && !play->m_isPaused) play->pauseGame(false);
