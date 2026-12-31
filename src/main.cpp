@@ -16,7 +16,7 @@ static void load() {
     s_active = false;
     s_next = 0;
     if (!Mod::get()->getSettingValue<bool>("enabled")) return;
-    std::ifstream file(Mod::get()->getSettingValue<std::filesystem::path>("replay"), std::ios::binary);
+        std::ifstream file(Mod::get()->getSaveDir() / "replay.slc", std::ios::binary);
     std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
     std::vector<Input> recorded;
     if (!decode(bytes, recorded)) {
