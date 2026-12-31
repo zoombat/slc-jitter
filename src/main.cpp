@@ -21,7 +21,8 @@ static void load() {
         return;
     }
     static std::mt19937 rng{std::random_device{}()};
-    s_inputs = jitter(recorded, static_cast<int>(Mod::get()->getSettingValue<int64_t>("max-offset")), rng);
+       int max = static_cast<int>(Mod::get()->getSettingValue<int64_t>("max-offset"));
+    s_inputs = max ? jitter(recorded, max, rng) : recorded;
     s_active = true;
 }
 
