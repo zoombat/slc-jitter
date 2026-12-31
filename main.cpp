@@ -14,15 +14,14 @@ static bool s_active = false;
 static bool s_sending = false;
 
 static void showText(GJBaseGameLayer* layer, std::string const& text) {
-    if (!layer->m_uiLayer) return;
-    auto label = static_cast<CCLabelBMFont*>(layer->m_uiLayer->getChildByID("jitter-label"_spr));
+    auto label = static_cast<CCLabelBMFont*>(layer->getChildByID("jitter-label"_spr));
     if (!label) {
         label = CCLabelBMFont::create("", "bigFont.fnt");
         label->setID("jitter-label"_spr);
         label->setAnchorPoint({0.f, 0.f});
-        label->setPosition({5.f, 5.f});
-        label->setScale(0.35f);
-        layer->m_uiLayer->addChild(label);
+        label->setPosition({5.f, 40.f});
+        label->setScale(0.5f);
+        layer->addChild(label, 10000);
     }
     label->setString(text.c_str());
 }
@@ -49,7 +48,11 @@ class $modify(PlayLayer) {
         s_active = false;
         PlayLayer::resetLevel();
         if (!m_isPracticeMode) load();
-        showText(this, s_active ? "SLC Jitter ready" : "");
+                auto status = s_active
+            ? fmt::format("Jitter ON: {} inputs, max {}", s_inputs.size(), Mod::get()->getSettingValue<int64_t>("max-offset"))
+            : std::string("Jitter OFF");
+        showText(this, status);
+        Notification::create(status, NotificationIcon::Info)->show();
     }
     void onQuit() {
         s_active = false;
