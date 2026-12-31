@@ -3,7 +3,7 @@
   "gd": { "win": "2.2091" },
   "id": "local.slc-jitter",
   "name": "SLC Jitter",
-  "version": "v1.1.0",
+  "version": "v1.2.0",
   "developer": "local",
   "description": "Plays an slc replay with new frame offsets on every attempt.",
   "settings": {
