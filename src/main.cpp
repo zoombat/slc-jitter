@@ -41,7 +41,7 @@ class $modify(PlayLayer) {
 class $modify(GJBaseGameLayer) {
     void processCommands(float dt, bool isHalfTick, bool isLastTick) {
         if (s_active && !isHalfTick && PlayLayer::get() == static_cast<GJBaseGameLayer*>(this)) {
-            auto now = m_gameState.m_currentProgress + Mod::get()->getSettingValue<int64_t>("timing-fix");
+                       auto now = m_gameState.m_currentProgress / 2 + Mod::get()->getSettingValue<int64_t>("timing-fix");
             while (s_next < s_inputs.size() && s_inputs[s_next].frame <= now) {
                 auto const& in = s_inputs[s_next++];
                 s_sending = true;
