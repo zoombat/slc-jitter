@@ -1,9 +1,7 @@
 #include <Geode/Geode.hpp>
-#include <Geode/loader/SettingV3.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <fstream>
-#include <iterator>
+#include <Geode/utils/file.hpp>
 #include "replay.hpp"
 using namespace geode::prelude;
 
@@ -16,11 +14,10 @@ static void load() {
     s_active = false;
     s_next = 0;
     if (!Mod::get()->getSettingValue<bool>("enabled")) return;
-        std::ifstream file(Mod::get()->getSaveDir() / "replay.slc", std::ios::binary);
-    std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    std::vector<uint8_t> bytes = geode::utils::file::readBinary(Mod::get()->getSaveDir() / "replay.slc").unwrapOr(std::vector<uint8_t>{});
     std::vector<Input> recorded;
     if (!decode(bytes, recorded)) {
-        Notification::create("SLC Jitter: cannot read this replay", NotificationIcon::Error)->show();
+        Notification::create("SLC Jitter: cannot read replay.slc", NotificationIcon::Error)->show();
         return;
     }
     static std::mt19937 rng{std::random_device{}()};
