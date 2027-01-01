@@ -35,7 +35,6 @@ static void load() {
     std::vector<uint8_t> bytes = geode::utils::file::readBinary(path).unwrapOr(std::vector<uint8_t>{});
     std::vector<Input> recorded;
     if (!decode(bytes, recorded)) {
-        Notification::create("SLC Jitter: pick a replay in the settings", NotificationIcon::Error)->show();
         return;
     }
     for (auto& in : recorded) in.orig = in.frame;
