@@ -10,6 +10,7 @@
     "enabled": { "type": "bool", "name": "Enabled", "default": false },
     "replay": { "type": "file", "name": "Replay (.slc)", "default": "" },
     "allow-zero": { "type": "bool", "name": "Allow 0 offset", "default": true },
+    "hide-silicate": { "type": "bool", "name": "Hide Silicate button", "default": true },
     "show-text": { "type": "bool", "name": "Show text", "default": true },
     "max-offset": { "type": "int", "name": "Max frame offset", "default": 3, "min": 0, "max": 3 },
     "timing-fix": { "type": "int", "name": "Timing fix", "default": 0, "min": -30, "max": 30 },
