@@ -15,6 +15,7 @@
     "max-offset": { "type": "int", "name": "Max frame offset", "default": 3, "min": 0, "max": 3 },
     "timing-fix": { "type": "int", "name": "Timing fix", "default": 0, "min": -30, "max": 30 },
     "open-menu": { "type": "keybind", "name": "Open menu", "default": "F7" },
-    "toggle": { "type": "keybind", "name": "Turn on or off", "default": "F8" }
+    "toggle": { "type": "keybind", "name": "Turn on or off", "default": "F8" },
+    "zero-offset": { "type": "keybind", "name": "Offset 0 on/off", "default": "F9" }
   }
 }
