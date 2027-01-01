@@ -6,6 +6,7 @@
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
 #include "replay.hpp"
+#include <Geode/modify/PauseLayer.hpp>
 using namespace geode::prelude;
 
 static std::vector<Input> s_inputs;
@@ -99,4 +100,16 @@ $on_game(Loaded) {
             }
         }
     });
-}
+} 
+class $modify(PauseLayer) {
+    void customSetup() {
+        PauseLayer::customSetup();
+        if (!Mod::get()->getSettingValue<bool>("hide-silicate")) return;
+        // wait a moment so Silicate has added its button first
+        queueInMainThread([self = Ref(this)] {
+            if (auto button = self->getChildByIDRecursive("peony.silicate/silicate-button")) {
+                button->setVisible(false);
+            }
+        });
+    }
+};
