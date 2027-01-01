@@ -45,7 +45,7 @@ inline bool decode(std::vector<uint8_t> const& b, std::vector<Input>& out) {
 
 // Every input moves 1..max frames from ITS OWN recorded frame; offsets never add up.
 // The only limit: the same button's presses and releases stay in order.
-inline std::vector<Input> jitter(std::vector<Input> in, int max, std::mt19937& rng) {
+inline std::vector<Input> jitter(std::vector<Input> in, int max, std::mt19937& rng, bool zero = false) {
     for (int key = 0; key < 8; ++key) {
         std::vector<size_t> t;
         for (size_t i = 0; i < in.size(); ++i)
@@ -54,7 +54,7 @@ inline std::vector<Input> jitter(std::vector<Input> in, int max, std::mt19937& r
         int64_t next = INT64_MAX;
         for (size_t i = t.size(); i-- > 0;) {
             int64_t f = in[t[i]].frame, h = std::min(f + max, next - 1);
-            if (h == f) --h;
+            if (h == f && !zero) --h;
             hi[i] = next = h;
         }
         int64_t prev = -1;
@@ -62,7 +62,7 @@ inline std::vector<Input> jitter(std::vector<Input> in, int max, std::mt19937& r
             int64_t& frame = in[t[i]].frame;
             std::vector<int64_t> ok;
             for (int d = -max; d <= max; ++d)
-                if (d && frame + d > prev && frame + d <= hi[i]) ok.push_back(frame + d);
+                if ((zero || d) && frame + d > prev && frame + d <= hi[i]) ok.push_back(frame + d);
             prev = frame = ok.empty() ? prev + 1 : ok[rng() % ok.size()];
         }
     }
