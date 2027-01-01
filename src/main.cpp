@@ -98,6 +98,5 @@ $on_game(Loaded) {
                 play->handleButton(false, 1, false);
             }
         }
-        Notification::create(on ? "SLC Jitter ON (restart the level)" : "SLC Jitter OFF", NotificationIcon::Info)->show();
     });
 }
