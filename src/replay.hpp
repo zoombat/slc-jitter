@@ -43,27 +43,30 @@ inline bool decode(std::vector<uint8_t> const& b, std::vector<Input>& out) {
     return p == end && out.size() == count;
 }
 
-// Every input moves 1..max frames from ITS OWN recorded frame; offsets never add up.
+// Only presses move: 1..max frames from ITS OWN recorded frame. Releases stay where they were recorded.
 // The only limit: the same button's presses and releases stay in order.
 inline std::vector<Input> jitter(std::vector<Input> in, int max, std::mt19937& rng, bool zero = false) {
     for (int key = 0; key < 8; ++key) {
         std::vector<size_t> t;
         for (size_t i = 0; i < in.size(); ++i)
             if ((in[i].button * 2 + in[i].p2) == key) t.push_back(i);
-        std::vector<int64_t> hi(t.size());
-        int64_t next = INT64_MAX;
-        for (size_t i = t.size(); i-- > 0;) {
-            int64_t f = in[t[i]].frame, h = std::min(f + max, next - 1);
-            if (h == f && !zero) --h;
-            hi[i] = next = h;
-        }
-        int64_t prev = -1;
+        int64_t prev = -1, prevOrig = -1;
         for (size_t i = 0; i < t.size(); ++i) {
             int64_t& frame = in[t[i]].frame;
-            std::vector<int64_t> ok;
-            for (int d = -max; d <= max; ++d)
-                if ((zero || d) && frame + d > prev && frame + d <= hi[i]) ok.push_back(frame + d);
-            prev = frame = ok.empty() ? prev + 1 : ok[rng() % ok.size()];
+            int64_t orig = frame;
+            if (in[t[i]].down) {
+                int64_t lo = prev + (orig > prevOrig ? 1 : 0), hi = INT64_MAX;
+                if (i + 1 < t.size()) {
+                    int64_t next = in[t[i + 1]].frame;
+                    hi = next - (next > orig ? 1 : 0);
+                }
+                std::vector<int64_t> ok;
+                for (int d = -max; d <= max; ++d)
+                    if ((zero || d) && orig + d >= lo && orig + d <= hi) ok.push_back(orig + d);
+                if (!ok.empty()) frame = ok[rng() % ok.size()];  // otherwise no room: leave it
+            }
+            prev = frame;
+            prevOrig = orig;
         }
     }
     std::stable_sort(in.begin(), in.end(), [](Input const& a, Input const& b) { return a.frame < b.frame; });
