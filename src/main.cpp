@@ -138,7 +138,6 @@ $on_game(Loaded) {
     listenForKeybindSettingPresses("zero-offset", [](Keybind const&, bool down, bool repeat, double) {
         if (!down || repeat) return;
         s_noJitter = !s_noJitter;
-        Notification::create(s_noJitter ? "Offset 0 from next attempt" : "Jitter back on from next attempt")->show();
     });
     listenForKeybindSettingPresses("toggle", [](Keybind const&, bool down, bool repeat, double) {
         if (!down || repeat) return;
