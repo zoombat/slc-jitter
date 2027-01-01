@@ -24,6 +24,7 @@ static void showText(GJBaseGameLayer* layer, std::string const& text) {
         layer->addChild(label, 10000);
     }
     label->setString(text.c_str());
+        label->setVisible(Mod::get()->getSettingValue<bool>("show-text"));
 }
 
 static void load() {
