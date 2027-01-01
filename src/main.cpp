@@ -13,6 +13,13 @@ static std::vector<Input> s_inputs;
 static size_t s_next = 0;
 static bool s_active = false;
 static bool s_sending = false;
+static bool s_noJitter = false;  // F9: play exactly as recorded
+
+// hit readout, for testing with noclip
+static std::vector<std::string> s_clicks;  // last few clicks sent this attempt
+static int s_hits = 0;
+static int64_t s_lastHit = -1000;
+static std::string s_hitText;
 
 static void showText(GJBaseGameLayer* layer, std::string const& text) {
     auto label = static_cast<CCLabelBMFont*>(layer->getChildByID("jitter-label"_spr));
@@ -28,6 +35,20 @@ static void showText(GJBaseGameLayer* layer, std::string const& text) {
         label->setVisible(Mod::get()->getSettingValue<bool>("show-text"));
 }
 
+static void showHits(GJBaseGameLayer* layer, std::string const& text) {
+    auto label = static_cast<CCLabelBMFont*>(layer->getChildByID("hit-label"_spr));
+    if (!label) {
+        label = CCLabelBMFont::create("", "chatFont.fnt");
+        label->setID("hit-label"_spr);
+        label->setAnchorPoint({0.f, 0.f});
+        label->setPosition({5.f, 60.f});
+        label->setScale(0.6f);
+        layer->addChild(label, 10000);
+    }
+    label->setString(text.c_str());
+    label->setVisible(Mod::get()->getSettingValue<bool>("show-text"));
+}
+
 static void load() {
     s_active = false;
     s_next = 0;
@@ -40,7 +61,7 @@ static void load() {
     }
     for (auto& in : recorded) in.orig = in.frame;
     static std::mt19937 rng{std::random_device{}()};
-    int max = static_cast<int>(Mod::get()->getSettingValue<int64_t>("max-offset"));
+    int max = s_noJitter ? 0 : static_cast<int>(Mod::get()->getSettingValue<int64_t>("max-offset"));
     bool zero = Mod::get()->getSettingValue<bool>("allow-zero");
     s_inputs = max ? jitter(recorded, max, rng, zero) : recorded;
     s_active = true;
@@ -49,12 +70,34 @@ static void load() {
 class $modify(PlayLayer) {
     void resetLevel() {
         s_active = false;
+        s_clicks.clear();
+        s_hits = 0;
+        s_lastHit = -1000;
+        s_hitText.clear();
+        if (auto old = this->getChildByID("hit-label"_spr)) old->removeFromParent();
         PlayLayer::resetLevel();
         if (!m_isPracticeMode) load();
         auto status = s_active
-            ? fmt::format("Jitter ON: {} inputs, max {}", s_inputs.size(), Mod::get()->getSettingValue<int64_t>("max-offset"))
+            ? fmt::format("Jitter ON: {} inputs, max {}", s_inputs.size(), s_noJitter ? 0 : Mod::get()->getSettingValue<int64_t>("max-offset"))
             : std::string("Jitter OFF");
         showText(this, status);
+    }
+    static void onModify(auto& self) {
+        // run before noclip mods, which may stop the call from reaching us
+        (void)self.setHookPriorityPre("PlayLayer::destroyPlayer", Priority::VeryEarlyPre);
+    }
+    void destroyPlayer(PlayerObject* player, GameObject* object) {
+        if (s_active && object != m_anticheatSpike) {
+            int64_t now = m_gameState.m_currentProgress / 2 + Mod::get()->getSettingValue<int64_t>("timing-fix");
+            bool newHit = now - s_lastHit > 10;  // noclip reports the same contact every frame
+            s_lastHit = now;
+            if (newHit && ++s_hits <= 5) {
+                s_hitText += fmt::format("Hit {} at {}{}\n", s_hits, now, player == m_player2 ? " (P2)" : "");
+                for (auto const& c : s_clicks) s_hitText += "  " + c + "\n";
+                showHits(this, s_hitText);
+            }
+        }
+        PlayLayer::destroyPlayer(player, object);
     }
     void onQuit() {
         s_active = false;
@@ -71,6 +114,10 @@ class $modify(GJBaseGameLayer) {
                 s_sending = true;
                 this->handleButton(in.down, in.button, !in.p2);
                 s_sending = false;
+                if (in.down) {
+                    s_clicks.push_back(fmt::format("{}{}: sent {:+}", in.orig, in.p2 ? " P2" : "", now - in.orig));
+                    if (s_clicks.size() > 3) s_clicks.erase(s_clicks.begin());
+                }
                 if (in.down) showText(this, fmt::format("Click at {}: planned {:+}, sent {:+}", in.orig, in.frame - in.orig, now - in.orig));
             }
         }
@@ -87,6 +134,11 @@ $on_game(Loaded) {
         if (!down || repeat) return;
         if (auto play = PlayLayer::get(); play && !play->m_isPaused) play->pauseGame(false);
         openSettingsPopup(Mod::get());
+    });
+    listenForKeybindSettingPresses("zero-offset", [](Keybind const&, bool down, bool repeat, double) {
+        if (!down || repeat) return;
+        s_noJitter = !s_noJitter;
+        Notification::create(s_noJitter ? "Offset 0 from next attempt" : "Jitter back on from next attempt")->show();
     });
     listenForKeybindSettingPresses("toggle", [](Keybind const&, bool down, bool repeat, double) {
         if (!down || repeat) return;
