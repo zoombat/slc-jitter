@@ -11,6 +11,7 @@ using namespace geode::prelude;
 
 static std::vector<Input> s_inputs;
 static size_t s_next = 0;
+static int64_t s_base = 0;
 static bool s_active = false;
 static bool s_sending = false;
 static bool s_noJitter = false;  // F9: play exactly as recorded
