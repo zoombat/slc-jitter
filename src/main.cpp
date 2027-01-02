@@ -33,7 +33,7 @@ static void showText(GJBaseGameLayer* layer, std::string const& text) {
         layer->addChild(label, 10000);
     }
     label->setString(text.c_str());
-        label->setVisible(Mod::get()->getSettingValue<bool>("show-text"));
+    label->setVisible(Mod::get()->getSettingValue<bool>("show-text"));
 }
 
 static void showHits(GJBaseGameLayer* layer, std::string const& text) {
@@ -77,6 +77,7 @@ class $modify(PlayLayer) {
         s_hitText.clear();
         if (auto old = this->getChildByID("hit-label"_spr)) old->removeFromParent();
         PlayLayer::resetLevel();
+        s_base = m_gameState.m_currentProgress;  // count frames from the spawn point
         if (!m_isPracticeMode) load();
         auto status = s_active
             ? fmt::format("Jitter ON: {} inputs, max {}", s_inputs.size(), s_noJitter ? 0 : Mod::get()->getSettingValue<int64_t>("max-offset"))
@@ -89,7 +90,7 @@ class $modify(PlayLayer) {
     }
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (s_active && object != m_anticheatSpike) {
-            int64_t now = m_gameState.m_currentProgress / 2 + Mod::get()->getSettingValue<int64_t>("timing-fix");
+            int64_t now = (m_gameState.m_currentProgress - s_base) / 2 + Mod::get()->getSettingValue<int64_t>("timing-fix");
             bool newHit = now - s_lastHit > 10;  // noclip reports the same contact every frame
             s_lastHit = now;
             if (newHit && ++s_hits <= 5) {
@@ -109,7 +110,7 @@ class $modify(PlayLayer) {
 class $modify(GJBaseGameLayer) {
     void processCommands(float dt, bool isHalfTick, bool isLastTick) {
         if (s_active && !isHalfTick && PlayLayer::get() == static_cast<GJBaseGameLayer*>(this)) {
-            auto now = m_gameState.m_currentProgress / 2 + Mod::get()->getSettingValue<int64_t>("timing-fix");
+            auto now = (m_gameState.m_currentProgress - s_base) / 2 + Mod::get()->getSettingValue<int64_t>("timing-fix");
             while (s_next < s_inputs.size() && s_inputs[s_next].frame <= now) {
                 auto const& in = s_inputs[s_next++];
                 s_sending = true;
@@ -152,7 +153,8 @@ $on_game(Loaded) {
             }
         }
     });
-} 
+}
+
 class $modify(PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
